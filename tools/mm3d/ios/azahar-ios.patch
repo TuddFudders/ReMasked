@@ -3687,7 +3687,7 @@ index 80cde4b..ce3b1a3 100644
          if (patch_result != ResultStatus::Success && patch_result != ResultStatus::ErrorNotUsed)
              return patch_result;
  
-+        if (program_id == 0x0004000000125500ULL && std::getenv("REMASKED_NATIVE_60_PATCH")) {
++        if ((program_id == 0x0004000000125500ULL || program_id == 0x0004000000125600ULL) && std::getenv("REMASKED_NATIVE_60_PATCH")) {
 +            // Validate the resulting executable after the normal Restoration BPS has run.
 +            // Other mods, even those using the same title ID, can move the hook sites.
 +            const auto& header = overlay_ncch->exheader_header;

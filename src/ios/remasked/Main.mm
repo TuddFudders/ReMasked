@@ -1858,7 +1858,7 @@ static constexpr std::array<const char*, 13> TouchControlNames{
 #endif
 #endif
     unsetenv("REMASKED_NATIVE_60_PATCH");
-    if (!EuropeanPreview && Preference("Native60FPS", 0)) {
+    if (Preference("Native60FPS", 0)) {
         NSURL* caches = [NSFileManager.defaultManager URLForDirectory:NSCachesDirectory
             inDomain:NSUserDomainMask appropriateForURL:nil create:YES error:nil];
         NSURL* patch = [caches URLByAppendingPathComponent:@"rf-60.ips"];
@@ -1950,7 +1950,7 @@ static constexpr std::array<const char*, 13> TouchControlNames{
     [self showTouch];
     self.screen.preferredFramesPerSecond = info.timing.fps > 0 ? std::clamp((int)lround(info.timing.fps),30,60) : 60;
 #if TARGET_OS_TV
-    self.thirtyFPS = EuropeanPreview || !Preference("Native60FPS", 0);
+    self.thirtyFPS = !Preference("Native60FPS", 0);
     self.controllerUserInteractionEnabled = gameplayController() == nil;
 #endif
     self.screen.paused = NO;
@@ -2291,25 +2291,24 @@ static constexpr std::array<const char*, 13> TouchControlNames{
     preset.Help = "Sets both internal resolution and frame rate together. You can still fine-tune either below.";
     preset.Read = [] {
         const int res = std::clamp(Preference("Resolution", DefaultResolutionPreference), 0, MaxInternalResolutionScale - 1);
-        const int fps60 = EuropeanPreview ? 0 : Preference("Native60FPS", 0);
+        const int fps60 = Preference("Native60FPS", 0);
         if (res == 2 && fps60 == 0) return 0;
-        if (res == 3 && fps60 == (EuropeanPreview ? 0 : 1)) return 1;
-        if (res == 4 && fps60 == (EuropeanPreview ? 0 : 1)) return 2;
+        if (res == 3 && fps60 == 1) return 1;
+        if (res == 4 && fps60 == 1) return 2;
         return 3;
     };
     preset.ChoiceAvailable = [](int index) {
         if (index == 3) return false;
-        if (EuropeanPreview && index > 0) return false;
         return true;
     };
     preset.Write = [self](int index) {
         if (index == 0) {
             SavePreference("Resolution", 2);
             SavePreference("Native60FPS", 0);
-        } else if (index == 1 && !EuropeanPreview) {
+        } else if (index == 1) {
             SavePreference("Resolution", 3);
             SavePreference("Native60FPS", 1);
-        } else if (index == 2 && !EuropeanPreview) {
+        } else if (index == 2) {
             SavePreference("Resolution", 4);
             SavePreference("Native60FPS", 1);
         } else {
@@ -2322,10 +2321,9 @@ static constexpr std::array<const char*, 13> TouchControlNames{
     auto frameRate = PreferenceRow("Native60FPS", "Game frame rate", 0, 0, 1);
     frameRate.Kind = Menu::RowKind::Choice;
     frameRate.Choices = {"30 FPS (original)", "60 FPS"};
-    frameRate.Available = [stopped] { return !EuropeanPreview && stopped(); };
-    frameRate.UnavailableReason = EuropeanPreview ? "60 FPS requires USA Rev 1." :
-        "Return to the launcher to change game frame rate.";
-    frameRate.Read = [] { return EuropeanPreview ? 0 : Preference("Native60FPS", 0); };
+    frameRate.Available = [stopped] { return stopped(); };
+    frameRate.UnavailableReason = "Return to the launcher to change game frame rate.";
+    frameRate.Read = [] { return Preference("Native60FPS", 0); };
     frameRate.Help = "60 FPS uses a game timing patch. The first launch downloads it.";
     graphicsTab.Rows.push_back(std::move(frameRate));
     auto picture = PreferenceRow("PictureAspect", "Aspect ratio", DefaultPictureAspect, 0, 3, [self] {
